@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>stoa-pay — gasless agent payments on Robinhood Chain</title>
+    <meta
+      name="description"
+      content="A spend-capped TypeScript client that pays Stoa agent services with one USDG signature. The payer holds no ETH."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="mast">
+        <p class="eyebrow">Robinhood Chain · eip155:4663 · USDG EIP-3009</p>
+        <h1>stoa-pay</h1>
+        <p class="lede">
+          A gasless buyer for Stoa agent services. The payer signs one
+          <em>TransferWithAuthorization</em>. A separate relayer posts it and
+          pays the gas. Terms are checked before anything is signed.
+        </p>
+        <p class="links">
+          <a href="https://github.com/webski101/stoa-pay">Source</a>
+          <a href="https://stoadex.com/docs/agent-services">Stoa docs</a>
+          <a href="https://www.thenomad.website/bounties/pay-a-stoa-agent-service-gaslessly-with--8whb">Bounty</a>
+        </p>
+      </header>
+
+      <section>
+        <h2>How a call is paid</h2>
+        <ol class="steps">
+          <li>Read the directory, then fetch a fresh <code>/call</code> x402 block.</li>
+          <li>Refuse the terms unless payTo, USDG, chain, price and the 1-hour expiry all match the policy.</li>
+          <li>The payer wallet signs. It can hold USDG only — no ETH.</li>
+          <li>The relayer submits <code>transferWithAuthorization</code> and pays gas.</li>
+          <li>The service is called with <code>X-Stoa-Pay: stoa3009:…</code> and checked once at <code>/verify</code>.</li>
+        </ol>
+        <pre class="diagram" id="diagram"></pre>
+      </section>
+
+      <section>
+        <h2>Live directory</h2>
+        <p class="hint">Fetched from <code>stoadex.com/api/v1/services</code>. This page never asks for a key.</p>
+        <div id="services" class="cards">Loading…</div>
+      </section>
+
+      <section>
+        <h2>Inspect terms</h2>
+        <p class="hint">
+          Fetches a live payment request and runs the same checks as the CLI: listed seller, canonical USDG,
+          chain 4663, listed price, and a spend cap of 0.10 USDG.
+        </p>
+        <form id="inspect">
+          <label>Service id <input name="id" value="ed1bd215" autocomplete="off" /></label>
+          <button type="submit">Validate live terms</button>
+        </form>
+        <pre id="terms" class="out">Press the button to fetch a fresh /call.</pre>
+      </section>
+
+      <section>
+        <h2>Payment receipt</h2>
+        <div id="receipt" class="receipt">
+          <p>No mainnet payment has been recorded in this build yet.</p>
+          <p class="hint">
+            A real transaction hash will appear here only after a funded <code>stoa-pay buy --send</code> run.
+            This page will not invent one.
+          </p>
+        </div>
+      </section>
+
+      <footer>
+        <p>
+          Constants from official Robinhood, Paxos and Stoa docs. See
+          <a href="https://github.com/webski101/stoa-pay/blob/main/docs/SOURCES.md">docs/SOURCES.md</a>.
+          Stoa does not run or vouch for listed services. Payments cannot be reversed.
+        </p>
+      </footer>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

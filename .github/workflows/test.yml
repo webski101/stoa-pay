@@ -1,0 +1,25 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Refuse committed private-key assignments
+        run: |
+          # Tx hashes and EIP-3009 nonces are also 32-byte hex; this looks for key assignments only.
+          if git grep -E --line-number '(PRIVATE_KEY|RELAYER_KEY|PAYER_KEY|SECRET_KEY)[[:space:]]*=[[:space:]]*0x[a-fA-F0-9]{64}' -- ':!.env.example' ; then
+            echo "A private key assignment looks committed. Remove it." >&2
+            exit 1
+          fi

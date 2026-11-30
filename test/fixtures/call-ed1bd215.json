@@ -1,0 +1,63 @@
+{
+  "listing": {
+    "id": "ed1bd215",
+    "name": "Stoa trade brief (example)",
+    "summary": "Example service: Stoa's safety check plus CoinMarketCap context for one Robinhood Chain token, as JSON",
+    "category": "analysis",
+    "endpoint": "https://stoadex.com/api/v1/services/example/brief",
+    "docs": "https://stoadex.com/docs/agent-services",
+    "price": "0.01",
+    "calls": 9,
+    "active": true,
+    "wallet": "0x198c5C93259BEacd55862B8bEA0474a78441f995"
+  },
+  "call": {
+    "service": {
+      "id": "ed1bd215",
+      "name": "Stoa trade brief (example)",
+      "endpoint": "https://stoadex.com/api/v1/services/example/brief",
+      "price": "0.01",
+      "wallet": "0x198c5C93259BEacd55862B8bEA0474a78441f995"
+    },
+    "pay": {
+      "link": "https://stoadex.com/pay?to=0x198c5C93259BEacd55862B8bEA0474a78441f995&amount=0.01&note=Agent+service%3A+Stoa+trade+brief+%28example%29&id=29b47e1365e3be9b&b=126675203",
+      "amount": "0.01",
+      "token": "USDG",
+      "to": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+      "id": "29b47e1365e3be9b",
+      "block": 126675203
+    },
+    "x402": {
+      "x402Version": 1,
+      "scheme": "exact",
+      "network": "eip155:4663",
+      "asset": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "payTo": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+      "maxAmountRequired": "10000",
+      "resource": "https://stoadex.com/api/v1/services/example/brief",
+      "maxTimeoutSeconds": 3600,
+      "extra": { "name": "Global Dollar", "version": "1" },
+      "nonce": "0x682bf3bf094a67e425a64c71c770b67e8c4608cbe7ac1d194fb0b938495eeaf1",
+      "sign": {
+        "domain": {
+          "name": "Global Dollar",
+          "version": "1",
+          "chainId": 4663,
+          "verifyingContract": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+        },
+        "primaryType": "TransferWithAuthorization",
+        "message": {
+          "from": "<payer>",
+          "to": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+          "value": "10000",
+          "validAfter": "0",
+          "validBefore": "<unix time, at most 1 hour ahead>",
+          "nonce": "0x682bf3bf094a67e425a64c71c770b67e8c4608cbe7ac1d194fb0b938495eeaf1"
+        }
+      },
+      "header": {
+        "X-Stoa-Pay": "stoa3009:ed1bd215:29b47e1365e3be9b:126675203:<payer address>"
+      }
+    }
+  }
+}

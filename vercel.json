@@ -1,0 +1,6 @@
+{
+  "buildCommand": "npm run web:build",
+  "outputDirectory": "web/dist",
+  "framework": null,
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

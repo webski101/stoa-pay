@@ -1,0 +1,9 @@
+{
+  "note": "This is a shape example, not a real payment. A real receipt with a mainnet tx hash will be added here only after a live SEND=1 run. Never paste private keys into this file.",
+  "mode": "dry-run",
+  "serviceId": "ed1bd215",
+  "serviceName": "Stoa trade brief (example)",
+  "priceUsdg": "0.01",
+  "payTo": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+  "txHash": null
+}

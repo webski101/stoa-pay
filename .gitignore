@@ -1,0 +1,15 @@
+node_modules
+dist
+web/dist
+.env
+.env.*
+!.env.example
+receipts/*.jsonl
+receipts/*.json
+!receipts/example.json
+!receipts/.gitkeep
+coverage
+.vercel
+*.pem
+*.key
+.DS_Store

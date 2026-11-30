@@ -1,0 +1,4 @@
+{
+  "note": "No real payment has been recorded yet. This file is overwritten only after a funded SEND=1 run, with a real Robinhood Chain tx hash.",
+  "txHash": null
+}
