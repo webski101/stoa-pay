@@ -12,7 +12,9 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { loadEnv, payerKey, policyFromEnv, receiptsPath, relayerKey } from "./env.js";
 import { formatEth, formatUsdg } from "./format.js";
-import { buyService, discoverServices, inspectTerms } from "./flow.js";
+import { buyService, discoverServices, inspectTerms, resumeService } from "./flow.js";
+import { verifyOnChain } from "./onchain.js";
+import { buildReport } from "./report.js";
 import { readBalances } from "./balances.js";
 import { explorerAddress, explorerTx } from "./chain.js";
 import { readReceipts } from "./receipts.js";
@@ -173,6 +175,46 @@ server.tool(
   async () => {
     try {
       return json({ file: receiptsPath(), receipts: readReceipts(receiptsPath()) });
+    } catch (err) {
+      return fail(err instanceof Error ? err.message : String(err));
+    }
+  },
+);
+
+server.tool(
+  "stoa_resume",
+  "A payment is already on chain but the service never answered. Re-verifies the tx and re-calls the service with the SAME header. Never signs or pays again.",
+  { service: z.string() },
+  async ({ service }) => {
+    try {
+      const r = await resumeService({ serviceId: service, query: { token: WETH_ADDRESS } });
+      return json(r);
+    } catch (err) {
+      return fail(err instanceof Error ? err.message : String(err));
+    }
+  },
+);
+
+server.tool(
+  "stoa_verify_tx",
+  "Read-only: prove on chain that a tx is a gasless USDG EIP-3009 payment (Transfer + AuthorizationUsed + authorizationState, gas paid by a different wallet).",
+  { tx: z.string(), payer: z.string(), to: z.string(), value: z.string().describe("USDG base units, 6 decimals"), nonce: z.string() },
+  async ({ tx, payer, to, value, nonce }) => {
+    try {
+      return json(await verifyOnChain(tx as `0x${string}`, { payer: payer as `0x${string}`, payTo: to as `0x${string}`, value: BigInt(value), nonce: nonce as `0x${string}` }));
+    } catch (err) {
+      return fail(err instanceof Error ? err.message : String(err));
+    }
+  },
+);
+
+server.tool(
+  "stoa_report",
+  "Build the hand-in report (success or honest failure report with step, error and tx hash) from the local receipts log.",
+  {},
+  async () => {
+    try {
+      return json(buildReport(readReceipts(receiptsPath())));
     } catch (err) {
       return fail(err instanceof Error ? err.message : String(err));
     }

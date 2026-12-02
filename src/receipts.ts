@@ -21,7 +21,7 @@ export function spentToday(receipts: Receipt[], now = new Date()): bigint {
   const day = now.toISOString().slice(0, 10);
   let sum = 0n;
   for (const r of receipts) {
-    if (r.mode !== "sent") continue;
+    if (!(r.mode === "sent" || r.mode === "paid" || (r.mode === "failed" && r.txHash))) continue;
     if (!r.at.startsWith(day)) continue;
     sum += BigInt(r.value);
   }
@@ -35,4 +35,15 @@ export function wouldExceedDailyCap(opts: {
   now?: Date;
 }): boolean {
   return spentToday(opts.receipts, opts.now) + opts.nextValue > parseUsdg(opts.dailyMaxUsdg);
+}
+
+/** Latest on-chain payment whose service call has not yet delivered a result (so it can be resumed, never re-paid). */
+export function pendingPayment(receipts: Receipt[], serviceId: string, now = Date.now() / 1000): Receipt | undefined {
+  for (let i = receipts.length - 1; i >= 0; i--) {
+    const r = receipts[i]!;
+    if (r.serviceId !== serviceId || !r.txHash) continue;
+    if (r.mode === "sent") return undefined;
+    if ((r.mode === "paid" || r.mode === "failed") && r.validBefore > now - 86_400) return r;
+  }
+  return undefined;
 }

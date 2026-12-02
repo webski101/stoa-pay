@@ -13,3 +13,4 @@ coverage
 *.pem
 *.key
 .DS_Store
+REPORT.md

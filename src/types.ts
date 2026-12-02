@@ -126,7 +126,7 @@ export type WalletBalances = {
 
 export type Receipt = {
   at: string;
-  mode: "dry-run" | "sent";
+  mode: "dry-run" | "paid" | "sent" | "failed";
   serviceId: string;
   serviceName: string;
   payTo: Address;
@@ -144,6 +144,11 @@ export type Receipt = {
   result?: unknown;
   resultStatus?: number;
   note?: string;
+  /** Flow step that failed (mode "failed"): terms | sign | funding | simulate | submit | confirm | verify-chain | service */
+  stage?: string;
+  error?: { code: string; message: string };
+  onchain?: unknown;
+  simulation?: string;
 };
 
 export type Policy = {

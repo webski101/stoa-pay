@@ -2,7 +2,13 @@ import { Command } from "commander";
 import { loadEnv, payerKey, policyFromEnv, receiptsPath, relayerKey, sendRequested } from "./env.js";
 import { FundingRequired, StoaPayError, TermsRejected } from "./errors.js";
 import { formatEth, formatUsdg, shortHex } from "./format.js";
-import { buyService, discoverServices, inspectTerms } from "./flow.js";
+import { buyService, discoverServices, inspectTerms, resumeService } from "./flow.js";
+import { verifyOnChain } from "./onchain.js";
+import { buildReport } from "./report.js";
+import { writeFileSync } from "node:fs";
+import { publicClient } from "./chain.js";
+import { CHAIN_ID } from "./constants.js";
+import { listServices } from "./stoa.js";
 import { readBalances } from "./balances.js";
 import { explorerAddress, explorerTx } from "./chain.js";
 import { readReceipts } from "./receipts.js";
@@ -144,6 +150,7 @@ program
       console.log(`Valid     until ${result.auth.validBefore} (unix)`);
       console.log(`Header    ${result.auth.header}`);
       console.log("Signed    yes (raw signature withheld until the nonce is spent)");
+      console.log(`Simulate  ${result.receipt.simulation}`);
       console.log("");
       printBalances(result.balances);
 
@@ -157,6 +164,7 @@ program
         console.log(`Tx        ${result.txHash}`);
         console.log(`Explorer  ${result.txHash ? explorerTx(result.txHash) : ""}`);
         console.log(`Verify    ${JSON.stringify(result.verify)}`);
+        if (result.onchain) console.log(`On-chain  ${result.onchain.ok ? "PASS" : "FAIL"}  Transfer=${result.onchain.transferLogged} AuthorizationUsed=${result.onchain.authorizationUsedLogged} state=${result.onchain.authorizationStateUsed} gasPaidBy=${result.onchain.gasPaidBy} gasless=${result.onchain.gasless}`);
         console.log(`Result    HTTP ${result.resultStatus}`);
         console.log(JSON.stringify(result.result, null, 2).slice(0, 4000));
       }
@@ -196,6 +204,76 @@ program
         console.log(`${r.at}  ${r.mode.padEnd(7)}  ${r.serviceId}  ${r.priceUsdg} USDG  ${tx}  ${r.payer}`);
       }
       console.log(`\n${rows.length} receipt(s) in ${file}`);
+    } catch (err) {
+      printErr(err);
+    }
+  });
+
+program
+  .command("verify-tx")
+  .description("Independently verify on chain that a tx is a gasless USDG EIP-3009 payment (read-only)")
+  .argument("<txHash>")
+  .requiredOption("--payer <address>")
+  .requiredOption("--to <address>")
+  .requiredOption("--value <units>", "USDG base units (6 decimals), e.g. 10000 = 0.01")
+  .requiredOption("--nonce <bytes32>")
+  .action(async (txHash: string, o: { payer: string; to: string; value: string; nonce: string }) => {
+    try {
+      const p = await verifyOnChain(txHash as `0x${string}`, { payer: o.payer as `0x${string}`, payTo: o.to as `0x${string}`, value: BigInt(o.value), nonce: o.nonce as `0x${string}` });
+      console.log(JSON.stringify(p, null, 2));
+      process.exit(p.ok ? 0 : 1);
+    } catch (err) {
+      printErr(err);
+    }
+  });
+
+program
+  .command("resume")
+  .description("A payment is on chain but the service never answered: re-verify and re-call with the SAME header. Never pays twice.")
+  .argument("<serviceId>")
+  .option("--token <address>", "query the example brief expects", WETH_ADDRESS)
+  .action(async (serviceId: string, opts: { token?: string }) => {
+    try {
+      const r = await resumeService({ serviceId, query: opts.token ? { token: opts.token } : {} });
+      console.log(`Tx ${r.txHash}  chain-check ${r.proof.ok ? "PASS" : "FAIL"}  service HTTP ${r.status}`);
+      console.log(JSON.stringify(r.result, null, 2).slice(0, 4000));
+    } catch (err) {
+      printErr(err);
+    }
+  });
+
+program
+  .command("report")
+  .description("Write REPORT.md and print the Nomad hand-in text from the receipts log (success or failure report)")
+  .option("--out <file>", "report file", "REPORT.md")
+  .action((opts: { out: string }) => {
+    try {
+      const r = buildReport(readReceipts(receiptsPath()));
+      writeFileSync(opts.out, `${r.markdown}\n`);
+      console.log(`Wrote ${opts.out} (${r.kind})\n`);
+      if (r.handIn) console.log(r.handIn);
+    } catch (err) {
+      printErr(err);
+    }
+  });
+
+program
+  .command("doctor")
+  .description("Read-only preflight: RPC chain id, Stoa reachability, wallets, funding, split-key check")
+  .action(async () => {
+    const ok = (b: boolean, m: string) => console.log(`${b ? "PASS" : "FAIL"}  ${m}`);
+    try {
+      const cid = await publicClient().getChainId();
+      ok(cid === CHAIN_ID, `RPC chain id ${cid} (expected ${CHAIN_ID})`);
+      const svc = await listServices();
+      ok(svc.services.some((x) => x.active !== false), `Stoa lists ${svc.services.length} service(s): ${svc.services.map((x) => `${x.id}@${x.price}`).join(", ")}`);
+      const payer = accountFromKey(payerKey());
+      const relayer = accountFromKey(relayerKey());
+      ok(payer.address !== relayer.address, "payer and relayer are different wallets");
+      const b = await readBalances({ payer: payer.address, relayer: relayer.address });
+      ok(b.payerUsdg >= 10_000n, `payer ${payer.address} USDG ${formatUsdg(b.payerUsdg, false)} (need >= 0.01)`);
+      ok(b.relayerEth >= b.estimatedRelayCostWei, `relayer ${relayer.address} ETH ${formatEth(b.relayerEth)} (need ~${formatEth(b.estimatedRelayCostWei)})`);
+      ok(b.payerEth === 0n, `payer holds ${formatEth(b.payerEth)} (zero is the point of gasless)`);
     } catch (err) {
       printErr(err);
     }

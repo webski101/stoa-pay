@@ -1,0 +1,30 @@
+$ stoa-pay doctor
+PASS  RPC chain id 4663 (expected 4663)
+PASS  Stoa lists 1 service(s): ed1bd215@0.01
+PASS  payer and relayer are different wallets
+FAIL  payer 0xd18016B0Ad75FDB89C442cFeE6c459306d74fd87 USDG 0 (need >= 0.01)
+FAIL  relayer 0x4171e1C3b1161AE5d35A5455ad4200DA1e9Fdc42 ETH 0 ETH (need ~0.00000241944 ETH)
+PASS  payer holds 0 ETH (zero is the point of gasless)
+
+$ stoa-pay buy ed1bd215   # dry-run (default)
+Mode      dry-run
+Service   Stoa trade brief (example) (ed1bd215)
+Price     0.01 USDG
+Pay to    0x198c5C93259BEacd55862B8bEA0474a78441f995
+Payer     0xd18016B0Ad75FDB89C442cFeE6c459306d74fd87
+Relayer   0x4171e1C3b1161AE5d35A5455ad4200DA1e9Fdc42
+Nonce     0xd80576fcccb4d6fbea04143ee2f6a920b58ebb7cd4b287bffd7e781e4f99a182
+Valid     until 1796253860 (unix)
+Header    stoa3009:ed1bd215:6c6d983335a34dd2:128527132:0xd18016B0Ad75FDB89C442cFeE6c459306d74fd87
+Signed    yes (raw signature withheld until the nonce is spent)
+Simulate  eth_call transferWithAuthorization: reverted with InsufficientFunds() (payer holds less USDG than the price; expected until funded)
+
+Payer    0xd18016B0Ad75FDB89C442cFeE6c459306d74fd87 https://robinhoodchain.blockscout.com/address/0xd18016B0Ad75FDB89C442cFeE6c459306d74fd87
+         USDG 0  | ETH 0 ETH
+Relayer  0x4171e1C3b1161AE5d35A5455ad4200DA1e9Fdc42 https://robinhoodchain.blockscout.com/address/0x4171e1C3b1161AE5d35A5455ad4200DA1e9Fdc42
+         USDG 0  | ETH 0 ETH
+Gas      20078000 wei  (~0.00000240936 ETH for 120000 gas)
+
+Dry run: nothing was submitted. Re-run with --send (or SEND=1) to pay.
+Payments on-chain cannot be reversed. Read the price and the seller first.
+Dry run: authorization signed and terms validated. Nothing was submitted. Funding still needed: Payer 0xd18016B0Ad75FDB89C442cFeE6c459306d74fd87 holds 0 USDG, need 0.01 USDG. Relayer 0x4171e1C3b1161AE5d35A5455ad4200DA1e9Fdc42 holds 0 ETH, need about 0.00000240936 ETH for gas.

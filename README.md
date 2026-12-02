@@ -16,8 +16,16 @@ Stoa's own [`pay-gasless.mjs`](https://stoadex.com/docs/agent-services) already 
 - **Dry-run by default.** Unfunded wallets still get a complete dry-run (the official example exits before signing if the USDG balance is short).
 - **Receipts.** Every dry-run and every send is appended to a local JSONL log. Raw signatures are not printed in dry-run output, so a leftover authorization cannot be replayed from a scrollback or a README.
 - **MCP server**, so Claude Code, Cursor, or any other MCP client can list, inspect, and (only with `send` + `confirm`) buy a call.
-- **Tests** for terms parsing, EIP-712 recovery, header substitution, and the daily cap.
+- **Pre-flight `eth_call`.** Before spending any gas the relayer simulates `transferWithAuthorization`; a doomed authorization is never submitted.
+- **Independent on-chain proof.** After the tx mines, stoa-pay re-reads the chain: tx succeeded, a USDG `Transfer` payer→payee for the exact amount, `AuthorizationUsed` for the signed nonce, `authorizationState(payer, nonce) == true`, and the gas was paid by a wallet other than the payer (that is what "gasless" means). Only then does it call the service.
+- **Idempotent recovery.** Every state is checkpointed to the receipts log the moment a tx hash exists. If the service call fails or the process dies after payment, `stoa-pay resume <id>` re-verifies and re-calls with the *same* `X-Stoa-Pay` header. It never signs or pays twice.
+- **Failure reports, not stack traces.** Any failed step is logged with `stage`, error code/message and tx hash (the bounty says valid failure reports count). `stoa-pay report` writes `REPORT.md` and the exact Nomad hand-in text for either outcome.
+- **Tests** for terms parsing, EIP-712 recovery, header substitution, daily cap, on-chain log checks, resume/idempotency and the hand-in report.
 - **A keyless web demo** that lists live services and validates a live `/call` in the browser.
+
+## Live dry-run (no funds needed)
+
+[docs/dry-run-transcript.txt](docs/dry-run-transcript.txt) is real output from `doctor` and `buy ed1bd215` against the live Stoa service and Robinhood Chain RPC with the unfunded throwaway wallets: terms fetched and validated, authorization signed, pre-flight simulation reported, nothing submitted.
 
 ## Architecture
 
@@ -39,7 +47,9 @@ sequenceDiagram
   Note over CLI: stops here unless --send or SEND=1
   CLI->>Relayer: submit transferWithAuthorization
   Relayer->>Chain: transaction (relayer pays gas)
-  Chain-->>CLI: receipt (AuthorizationUsed + Transfer)
+  Chain-->>CLI: receipt
+  CLI->>Chain: re-read: Transfer + AuthorizationUsed + authorizationState + gas payer
+  Note over CLI: checkpoint tx hash to receipts log (resume-safe)
   CLI->>Svc: GET + header X-Stoa-Pay: stoa3009:…
   Svc->>Stoa: /verify?consume=1
   Svc-->>CLI: paid result
@@ -61,8 +71,12 @@ cp .env.example .env   # then chmod 600 .env and add two throwaway keys
 npx tsx src/cli.ts services
 npx tsx src/cli.ts terms ed1bd215
 npx tsx src/cli.ts balances
+npx tsx src/cli.ts doctor                       # read-only preflight
 npx tsx src/cli.ts buy ed1bd215                 # dry-run: validates + signs, sends nothing
 npx tsx src/cli.ts buy ed1bd215 --send          # irreversible: pay 0.01 USDG and call the service
+npx tsx src/cli.ts resume ed1bd215              # paid on chain but no result? retry without paying again
+npx tsx src/cli.ts verify-tx <tx> --payer 0x.. --to 0x.. --value 10000 --nonce 0x..   # read-only proof
+npx tsx src/cli.ts report                       # REPORT.md + Nomad hand-in text
 ```
 
 `SEND=1` is also accepted, matching Stoa's example scripts. The example service expects `?token=0x…` for a Robinhood Chain token; the CLI defaults to official WETH, `0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73`.
@@ -75,7 +89,7 @@ After `npm run build`, the `stoa-pay` binary in `bin/stoa-pay.mjs` is the same C
 npx tsx src/mcp.ts
 ```
 
-Point an MCP client at that command. Tools: `stoa_list_services`, `stoa_get_terms`, `stoa_balances`, `stoa_buy_gasless` (dry-run unless `send` and `confirm` are both true), `stoa_verify`, `stoa_receipts`. Private keys never appear in tool results.
+Point an MCP client at that command. Tools: `stoa_list_services`, `stoa_get_terms`, `stoa_balances`, `stoa_buy_gasless` (dry-run unless `send` and `confirm` are both true), `stoa_resume`, `stoa_verify`, `stoa_verify_tx`, `stoa_report`, `stoa_receipts`. Private keys never appear in tool results.
 
 ### Web demo
 
