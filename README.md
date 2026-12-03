@@ -154,11 +154,15 @@ The terms fixture is a real `/call` payload from 30 Nov 2026, with the official 
 
 ## Real payment
 
-_This section is filled in only after a live `SEND=1` run on Robinhood Chain. It will not contain a placeholder hash._
+Live run on Robinhood Chain mainnet, 3 Dec 2026, one payment only.
 
-- Transaction: *not yet sent — wallets were unfunded at first publication.*
-- Service: Stoa trade brief (example), id `ed1bd215`, 0.01 USDG
-- Explorer: *pending*
+- Transaction: [`0xc9ab35b2b2b5480cc120f44e2ec8039f530a80e0e469c6e4d317edb61177e3a7`](https://robinhoodchain.blockscout.com/tx/0xc9ab35b2b2b5480cc120f44e2ec8039f530a80e0e469c6e4d317edb61177e3a7) (block 128596243, 86,191 gas)
+- Service: Stoa trade brief (example), id `ed1bd215`, 0.01 USDG to `0x198c5C93259BEacd55862B8bEA0474a78441f995`
+- Payer (signed only, 0 ETH): `0xd18016B0Ad75FDB89C442cFeE6c459306d74fd87`
+- Gas paid by relayer: `0x4171e1C3b1161AE5d35A5455ad4200DA1e9Fdc42`
+- Independent chain re-check (`verify-tx`): PASS. USDG Transfer logged, AuthorizationUsed logged, authorizationState true, gasless true.
+- Stoa verify: `paid: true`, method `eip3009`. Service answered HTTP 200 with a trade brief for official WETH (Stoa had no test-trade route for it, so the safety verdict is "unknown"; CoinMarketCap context returned WETH at about $1,652).
+- Full output: [docs/live-run.md](docs/live-run.md) and [REPORT.md](REPORT.md)
 
 ## License
 
