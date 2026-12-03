@@ -1,4 +1,12 @@
 {
-  "note": "No real payment has been recorded yet. This file is overwritten only after a funded SEND=1 run, with a real Robinhood Chain tx hash.",
-  "txHash": null
+  "note": "Real payment on Robinhood Chain mainnet, 3 Dec 2026. Independently verified on chain.",
+  "txHash": "0xc9ab35b2b2b5480cc120f44e2ec8039f530a80e0e469c6e4d317edb61177e3a7",
+  "explorer": "https://robinhoodchain.blockscout.com/tx/0xc9ab35b2b2b5480cc120f44e2ec8039f530a80e0e469c6e4d317edb61177e3a7",
+  "serviceId": "ed1bd215",
+  "priceUsdg": "0.01",
+  "payer": "0xd18016B0Ad75FDB89C442cFeE6c459306d74fd87",
+  "payTo": "0x198c5C93259BEacd55862B8bEA0474a78441f995",
+  "gasPaidBy": "0x4171e1C3b1161AE5d35A5455ad4200DA1e9Fdc42",
+  "verifyTx": "PASS",
+  "serviceHttpStatus": 200
 }
